@@ -1,0 +1,99 @@
+name: messaging_app
+description: A secure, Telegram-like messaging platform for local communities
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.9
+  flutter_hooks: ^0.20.3
+  
+  # Navigation
+  go_router: ^12.1.3
+  
+  # UI & Animations
+  cupertino_icons: ^1.0.2
+  lottie: ^2.7.0
+  flutter_animate: ^4.2.0+1
+  
+  # Localization
+  intl: ^0.20.0
+  flutter_localizations:
+    sdk: flutter
+  
+  # Networking
+  dio: ^5.4.0
+  web_socket_channel: ^2.4.0
+  socket_io_client: ^2.0.2
+  
+  # Storage
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  flutter_secure_storage: ^9.0.0
+  path_provider: ^2.1.1
+  
+  # Encryption
+  pointycastle: ^3.7.3
+  
+  # Media & Files
+  image_picker: ^1.0.4
+  file_picker: ^5.0.0
+  cached_network_image: ^3.3.0
+  video_player: ^2.8.1
+  flutter_webrtc: ^0.9.48
+  just_audio: ^0.9.36
+  
+  # Location
+  geolocator: ^10.1.0
+  geocoding: ^2.1.1
+  
+  # Notifications
+  flutter_local_notifications: ^16.3.0
+
+  # Permissions
+  permission_handler: ^11.1.0
+
+  # QR Code
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^3.5.6
+
+  # Utilities
+  uuid: ^4.2.1
+  crypto: ^3.0.3
+  logger: ^2.0.2+1
+  connectivity_plus: ^5.0.1
+  injectable: ^2.3.2
+  freezed_annotation: ^2.4.1
+  json_annotation: ^4.8.1
+
+  # HTTP
+  http: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.7
+  mockito: ^5.4.2
+  integration_test:
+    sdk: flutter
+  freezed: ^2.4.7
+  json_serializable: ^6.7.1
+  injectable_generator: ^2.4.1
+
+flutter:
+  uses-material-design: true
+  generate: true
+  
+  assets:
+    - assets/images/
+    - assets/animations/
+    - assets/icons/

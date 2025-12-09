@@ -1,0 +1,349 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String    @id @default(cuid())
+  phoneNumber       String    @unique
+  username          String?   @unique
+  displayName       String
+  bio               String?
+  avatarUrl         String?
+  publicKey         String?
+  email             String?   @unique
+  emailVerified     Boolean   @default(false)
+  phoneVerified     Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  lastSeen          DateTime?
+  isOnline          Boolean   @default(false)
+  latitude          Float?
+  longitude         Float?
+  locationAddress   String?
+  maxRadius         Float     @default(5)
+  privacySettings   Json?     // Store privacy preferences
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  // Relations
+  sentMessages      Message[] @relation("SentMessages")
+  receivedMessages  Message[] @relation("ReceivedMessages")
+  groupMemberships  GroupMember[]
+  createdGroups     Group[]   @relation("GroupCreator")
+  callParticipants  CallParticipant[]
+  sentFriendRequests FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  friendships       Friendship[]
+  blockedUsers      Block[]
+  notifications     Notification[]
+  eventParticipants EventParticipant[]
+  createdEvents     Event[]   @relation("EventCreator")
+
+  @@map("users")
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  senderId    String
+  receiverId  String?
+  groupId     String?
+  content     String      // Encrypted content
+  messageType MessageType @default(TEXT)
+  mediaUrl    String?
+  mediaType   String?
+  mediaSize   Int?
+  replyToId   String?
+  isEdited    Boolean     @default(false)
+  isDeleted   Boolean     @default(false)
+  metadata    Json?       // Additional encrypted metadata
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  sender      User        @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User?       @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  group       Group?      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  replyTo     Message?    @relation("MessageReply", fields: [replyToId], references: [id])
+  replies     Message[]   @relation("MessageReply")
+  reactions   MessageReaction[]
+  readReceipts MessageReadReceipt[]
+
+  @@map("messages")
+}
+
+model Group {
+  id          String      @id @default(cuid())
+  name        String
+  description String?
+  avatarUrl   String?
+  isPublic    Boolean     @default(false)
+  maxMembers  Int         @default(200)
+  latitude    Float?
+  longitude   Float?
+  radius      Float?      // Geographic radius for joining
+  createdBy   String
+  settings    Json?       // Group settings
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relations
+  creator     User        @relation("GroupCreator", fields: [createdBy], references: [id])
+  members     GroupMember[]
+  messages    Message[]
+  calls       Call[]
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id       String    @id @default(cuid())
+  groupId  String
+  userId   String
+  role     GroupRole @default(MEMBER)
+  joinedAt DateTime  @default(now())
+
+  // Relations
+  group    Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user     User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId])
+  @@map("group_members")
+}
+
+model Call {
+  id          String    @id @default(cuid())
+  groupId     String?
+  callerId    String
+  callType    CallType
+  status      CallStatus @default(INITIATING)
+  startTime   DateTime  @default(now())
+  endTime     DateTime?
+  metadata    Json?     // Call metadata (TURN server info, etc.)
+
+  // Relations
+  group       Group?    @relation(fields: [groupId], references: [id])
+  caller      User      @relation(fields: [callerId], references: [id])
+  participants CallParticipant[]
+
+  @@map("calls")
+}
+
+model CallParticipant {
+  id       String           @id @default(cuid())
+  callId   String
+  userId   String
+  joinedAt DateTime         @default(now())
+  leftAt   DateTime?
+  role     CallParticipantRole @default(PARTICIPANT)
+
+  // Relations
+  call     Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+  user     User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([callId, userId])
+  @@map("call_participants")
+}
+
+model FriendRequest {
+  id         String           @id @default(cuid())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  // Relations
+  sender     User @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@map("friend_requests")
+}
+
+model Friendship {
+  id         String   @id @default(cuid())
+  user1Id    String
+  user2Id    String
+  createdAt  DateTime @default(now())
+
+  // Relations
+  user1      User     @relation("Friendship1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2      User     @relation("Friendship2", fields: [user2Id], references: [id], onDelete: Cascade)
+
+  @@unique([user1Id, user2Id])
+  @@map("friendships")
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  // Relations
+  blocker   User     @relation(fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@map("blocks")
+}
+
+model MessageReaction {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime @default(now())
+
+  // Relations
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@map("message_reactions")
+}
+
+model MessageReadReceipt {
+  id        String   @id @default(cuid())
+  messageId String
+  userId    String
+  readAt    DateTime @default(now())
+
+  // Relations
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@map("message_read_receipts")
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  data      Json?            // Additional notification data
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  // Relations
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  location    String
+  latitude    Float
+  longitude   Float
+  startTime   DateTime
+  endTime     DateTime
+  maxAttendees Int?
+  isPublic    Boolean   @default(false)
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  creator     User      @relation("EventCreator", fields: [createdBy], references: [id])
+  participants EventParticipant[]
+
+  @@map("events")
+}
+
+model EventParticipant {
+  id         String            @id @default(cuid())
+  eventId    String
+  userId     String
+  status     EventParticipantStatus @default(INTERESTED)
+  joinedAt   DateTime          @default(now())
+
+  // Relations
+  event      Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@map("event_participants")
+}
+
+model OTP {
+  id         String   @id @default(cuid())
+  phoneNumber String
+  code       String
+  type       OTPType  @default(SMS)
+  expiresAt  DateTime
+  isUsed     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@map("otps")
+}
+
+// Enums
+enum MessageType {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  FILE
+  LOCATION
+  CONTACT
+  SYSTEM
+}
+
+enum GroupRole {
+  ADMIN
+  MODERATOR
+  MEMBER
+}
+
+enum CallType {
+  VOICE
+  VIDEO
+}
+
+enum CallStatus {
+  INITIATING
+  CONNECTING
+  ACTIVE
+  ENDED
+  MISSED
+  REJECTED
+}
+
+enum CallParticipantRole {
+  HOST
+  PARTICIPANT
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum NotificationType {
+  MESSAGE
+  FRIEND_REQUEST
+  CALL
+  GROUP_INVITE
+  EVENT_REMINDER
+  SYSTEM
+}
+
+enum EventParticipantStatus {
+  GOING
+  MAYBE
+  INTERESTED
+  NOT_GOING
+}
+
+enum OTPType {
+  SMS
+  EMAIL
+}
