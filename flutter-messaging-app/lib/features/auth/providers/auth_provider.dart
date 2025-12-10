@@ -12,13 +12,13 @@ class AuthNotifier extends StateNotifier<AsyncValue<User?>> {
 
   Future<void> _checkAuthStatus() async {
     // For development/testing: uncomment the line below to bypass authentication
-    state = AsyncValue.data(User(
-        id: 'test-user',
-        username: 'testuser',
-        displayName: 'Test User',
-        phoneNumber: '+1234567890',
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now()));
+    // state = AsyncValue.data(User(
+    //     id: 'test-user',
+    //     username: 'testuser',
+    //     displayName: 'Test User',
+    //     phoneNumber: '+1234567890',
+    //     createdAt: DateTime.now(),
+    //     updatedAt: DateTime.now()));
 
     try {
       final user = await _repository.getCurrentUser();
